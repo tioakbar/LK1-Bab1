@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LKPD 1 Interaktif — Menyusun Algoritma & Diagram Alir</title>
+<style>
+  :root{
+    --ink:#1B2145; --ink2:#2A3468; --indigo:#3742A8; --coral:#FF6B6B;
+    --amber:#FFC24B; --mint:#37C6A6; --light:#F4F6FC; --card:#FFFFFF;
+    --tx:#1B2145; --mut:#5B6486; --hair:#DfE3F2;
+    --font:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:var(--font);background:#0d1030;color:var(--tx);
+    display:flex;align-items:center;justify-content:center;padding:14px;overflow:hidden}
+  /* 16:9 stage */
+  .stage{position:relative;width:min(97vw, calc(96vh * 16 / 9));
+    aspect-ratio:16/9;background:var(--light);border-radius:18px;overflow:hidden;
+    box-shadow:0 24px 70px rgba(0,0,0,.5)}
+  .screen{position:absolute;inset:0;display:none;flex-direction:column;opacity:0;
+    transition:opacity .35s ease}
+  .screen.active{display:flex;opacity:1}
+  .body{flex:1;overflow:auto;padding:clamp(14px,2.6vw,34px)}
+  .body::-webkit-scrollbar{width:10px}
+  .body::-webkit-scrollbar-thumb{background:#c3c9ea;border-radius:8px}
+
+  /* top bar */
+  .topbar{display:flex;align-items:center;gap:14px;padding:12px clamp(14px,2.4vw,30px);
+    background:var(--ink);color:#fff;flex:0 0 auto}
+  .topbar .logo{width:34px;height:34px;border-radius:9px;background:var(--coral);
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
+  .topbar h1{font-size:clamp(13px,1.35vw,17px);font-weight:700}
+  .topbar .sub{font-size:11px;color:#c3c9ea;font-weight:500}
+  .steps{margin-left:auto;display:flex;gap:6px;align-items:center}
+  .dot{width:26px;height:8px;border-radius:6px;background:#3a4176;transition:.3s}
+  .dot.done{background:var(--mint)} .dot.now{background:var(--amber);width:34px}
+
+  /* footer nav */
+  .nav{flex:0 0 auto;display:flex;align-items:center;gap:12px;
+    padding:12px clamp(14px,2.4vw,30px);background:#fff;border-top:1px solid var(--hair)}
+  .nav .note{font-size:12px;color:var(--mut)}
+  .spacer{flex:1}
+  .btn{border:0;cursor:pointer;font-family:inherit;font-weight:700;border-radius:11px;
+    padding:11px 20px;font-size:14px;transition:.15s;display:inline-flex;align-items:center;gap:8px}
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--indigo);color:#fff} .btn-primary:hover{background:#2c3690}
+  .btn-ghost{background:#eef1fa;color:var(--ink)} .btn-ghost:hover{background:#e3e8f7}
+  .btn-coral{background:var(--coral);color:#fff} .btn-coral:hover{background:#f2565c}
+  .btn-mint{background:var(--mint);color:#0c2c25} .btn-mint:hover{background:#2fb99a}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+
+  h2.title{font-size:clamp(20px,2.4vw,30px);font-weight:800;color:var(--ink)}
+  .kick{font-size:12px;font-weight:800;letter-spacing:2px;color:var(--indigo);margin-bottom:6px}
+  .lead{color:var(--mut);font-size:clamp(13px,1.3vw,15px);margin-top:6px;line-height:1.5}
+
+  label.f{display:block;font-weight:700;font-size:13px;color:var(--ink);margin:14px 0 6px}
+  input.t,textarea.t,input[type=text]{width:100%;border:1.6px solid var(--hair);border-radius:10px;
+    padding:11px 13px;font-family:inherit;font-size:14px;color:var(--tx);background:#fff;transition:.15s}
+  textarea.t{resize:vertical;min-height:70px;line-height:1.5}
+  input.t:focus,textarea.t:focus{outline:none;border-color:var(--indigo);box-shadow:0 0 0 3px #dfe3ff}
+  .hint{font-size:12px;color:var(--mut);margin-top:5px}
+
+  /* login */
+  .login-wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:0;height:100%}
+  .login-hero{background:var(--ink);color:#fff;padding:clamp(20px,3vw,44px);
+    display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden}
+  .login-hero .blob{position:absolute;border-radius:50%;background:var(--ink2)}
+  .login-hero .b1{width:220px;height:220px;right:-70px;top:-70px}
+  .login-hero .b2{width:150px;height:150px;right:40px;bottom:-50px;background:var(--indigo);opacity:.6}
+  .badge{display:inline-block;background:var(--coral);color:#fff;font-weight:800;font-size:11px;
+    letter-spacing:1.5px;padding:6px 12px;border-radius:8px;margin-bottom:16px;width:max-content}
+  .login-hero h2{font-size:clamp(22px,2.8vw,34px);line-height:1.1;margin-bottom:12px}
+  .login-hero p{color:#c3c9ea;font-size:clamp(13px,1.3vw,15px);line-height:1.55}
+  .login-form{padding:clamp(18px,2.6vw,40px);overflow:auto;display:flex;flex-direction:column;justify-content:center}
+  .member-row{display:flex;gap:8px;margin-bottom:8px}
+  .member-row input{flex:1}
+  .icon-btn{border:0;background:#eef1fa;color:var(--ink);width:42px;border-radius:10px;
+    font-size:18px;font-weight:800;cursor:pointer}
+  .icon-btn:hover{background:#e3e8f7}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+  /* intro animation */
+  .intro{background:linear-gradient(160deg,#1B2145,#2A3468);color:#fff;height:100%;
+    display:flex;flex-direction:column;justify-content:center;padding:clamp(16px,3vw,40px);position:relative;overflow:hidden}
+  .intro h2{font-size:clamp(20px,2.6vw,32px);margin-bottom:6px}
+  .intro .lead2{color:#c3c9ea;font-size:clamp(13px,1.3vw,16px);margin-bottom:22px}
+  .stage-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .scard{background:rgba(255,255,255,.06);border-radius:14px;padding:16px;opacity:0;transform:translateY(18px);
+    animation:pop .55s forwards}
+  .scard .n{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+    font-weight:800;font-size:18px;color:#0d1030;margin-bottom:10px}
+  .scard h4{font-size:clamp(13px,1.3vw,16px);margin-bottom:6px}
+  .scard p{font-size:12px;color:#c3c9ea;line-height:1.45}
+  .scard:nth-child(1){animation-delay:.15s}.scard:nth-child(2){animation-delay:.45s}
+  .scard:nth-child(3){animation-delay:.75s}.scard:nth-child(4){animation-delay:1.05s}
+  @keyframes pop{to{opacity:1;transform:translateY(0)}}
+  .intro-foot{margin-top:22px;display:flex;gap:12px;align-items:center;opacity:0;animation:pop .5s 1.5s forwards}
+  .pulse{animation:pulse 1.6s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,194,75,.5)}50%{box-shadow:0 0 0 10px rgba(255,194,75,0)}}
+
+  /* work pages */
+  .panel{background:var(--card);border-radius:14px;padding:clamp(14px,2vw,24px);
+    box-shadow:0 6px 20px rgba(20,25,60,.06);max-width:960px;margin:0 auto}
+  .pseudo{background:var(--ink);border-radius:12px;padding:16px 18px;font-family:'Consolas',ui-monospace,monospace}
+  .pline{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+  .pline .num{color:var(--amber);font-weight:800;width:22px;text-align:right;flex:0 0 auto}
+  .pline .fix{color:#fff;font-weight:800}
+  .pline input{flex:1;background:#141a3d;border:1.4px solid #39406f;border-radius:8px;
+    color:#e7ecff;font-family:'Consolas',monospace;font-size:14px;padding:8px 10px}
+  .pline input:focus{outline:none;border-color:var(--amber)}
+  .pline .kw{color:var(--amber);font-weight:800;flex:0 0 auto}
+  .stage-grid{display:grid;grid-template-columns:180px 1fr;gap:10px;align-items:stretch}
+  .stage-lab{background:var(--indigo);color:#fff;border-radius:10px;display:flex;align-items:center;
+    padding:10px 14px;font-weight:700;font-size:14px}
+  .drop{border:2px dashed #c3c9ea;border-radius:12px;padding:18px;text-align:center;color:var(--mut);
+    cursor:pointer;transition:.15s;background:#fbfcff}
+  .drop:hover{border-color:var(--indigo);background:#f2f4ff}
+  .drop img{max-height:210px;max-width:100%;border-radius:8px;margin-top:8px}
+  .callout{background:#FFF4DC;border-radius:10px;padding:12px 14px;font-size:13px;color:#5a4a12;line-height:1.5}
+  .review-card{background:#fff;border-radius:12px;padding:14px 16px;margin-bottom:10px;box-shadow:0 4px 14px rgba(20,25,60,.06)}
+  .review-card h5{font-size:12px;letter-spacing:1px;color:var(--indigo);margin-bottom:6px;font-weight:800}
+  .review-card .val{font-size:14px;color:var(--tx);line-height:1.5;white-space:pre-wrap}
+  .finish{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;
+    text-align:center;padding:30px;background:linear-gradient(160deg,#1B2145,#2A3468);color:#fff}
+  .finish .check{width:84px;height:84px;border-radius:50%;background:var(--mint);display:flex;
+    align-items:center;justify-content:center;font-size:44px;margin-bottom:18px;animation:pop .5s}
+  .finish h2{font-size:clamp(22px,2.6vw,32px);margin-bottom:8px}
+  .finish p{color:#c3c9ea;max-width:560px;line-height:1.55;margin-bottom:22px}
+  .dl-row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  @media (max-width:720px){.login-wrap{grid-template-columns:1fr}.login-hero{display:none}
+    .stage-cards{grid-template-columns:1fr 1fr}.stage-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+
+  <!-- ===== SCREEN 0: LOGIN ===== -->
+  <section class="screen active" id="s0">
+    <div class="login-wrap">
+      <div class="login-hero">
+        <div class="blob b1"></div><div class="blob b2"></div>
+        <span class="badge">LKPD 1 · KELAS X</span>
+        <h2>Menyusun Algoritma &amp; Diagram Alir</h2>
+        <p>Koding dan Kecerdasan Artifisial — BAB 1<br>Berpikir Komputasional dalam Era Koding dan KA.<br><br>
+        Isi identitas kelompokmu untuk memulai. Kerjakan bersama, lalu unduh hasilnya di akhir.</p>
+      </div>
+      <div class="login-form">
+        <div class="kick">IDENTITAS KELOMPOK</div>
+        <label class="f">Nama Kelompok</label>
+        <input class="t" id="grpName" type="text" placeholder="mis. Kelompok 3 — Tim Aksara Digital">
+        <label class="f">Nama Lengkap Anggota</label>
+        <div id="members"></div>
+        <button class="btn btn-ghost" style="margin-top:6px;padding:8px 14px" onclick="addMember('')">+ Tambah anggota</button>
+        <div class="row2">
+          <div><label class="f">Kelas</label>
+            <input class="t" id="kelas" type="text" placeholder="mis. X-4"></div>
+          <div><label class="f">Tanggal</label>
+            <input class="t" id="tgl" type="text"></div>
+        </div>
+        <div class="hint" id="loginErr" style="color:#e0483c;font-weight:700;display:none;margin-top:10px"></div>
+        <button class="btn btn-primary pulse" style="margin-top:18px;justify-content:center" onclick="startApp()">Mulai ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SCREEN 1: INTRO ANIMATION ===== -->
+  <section class="screen" id="s1">
+    <div class="intro">
+      <div class="kick" style="color:var(--amber)">PENJELASAN SINGKAT</div>
+      <h2 id="introHi">Empat langkah berpikir komputasional</h2>
+      <div class="lead2">Sebelum mengerjakan, ingat empat “gerakan berpikir” ini — kamu akan memakainya untuk menyusun algoritma.</div>
+      <div class="stage-cards">
+        <div class="scard"><div class="n" style="background:var(--coral)">1</div><h4>Dekomposisi</h4><p>Pecah masalah besar menjadi bagian-bagian kecil.</p></div>
+        <div class="scard"><div class="n" style="background:var(--amber)">2</div><h4>Pengenalan Pola</h4><p>Temukan kesamaan, keteraturan, atau siklus.</p></div>
+        <div class="scard"><div class="n" style="background:var(--mint)">3</div><h4>Abstraksi</h4><p>Ambil yang penting, abaikan yang tak relevan.</p></div>
+        <div class="scard"><div class="n" style="background:#6E8BFF">4</div><h4>Algoritma</h4><p>Susun langkah logis dan terurut (boleh pakai JIKA…MAKA).</p></div>
+      </div>
+      <div class="intro-foot">
+        <button class="btn btn-mint" onclick="go(2)">Mulai kerjakan LKPD ▶</button>
+        <span style="color:#c3c9ea;font-size:13px">Kamu akan mengisi 4 kegiatan, lalu mengunduh hasilnya.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SCREEN 2: KEGIATAN 1 ===== -->
+  <section class="screen" id="s2">
+    <div class="topbar"><div class="logo">1</div>
+      <div><h1>Kegiatan 1 — Menentukan Masalah &amp; Menuliskan Pseudocode</h1>
+      <div class="sub">Pilih kegiatan harian, lalu susun algoritmanya</div></div>
+      <div class="steps" id="steps2"></div></div>
+    <div class="body">
+      <div class="panel">
+        <label class="f">Kegiatan harian yang dipilih</label>
+        <input class="t" id="kegiatan" type="text" placeholder="mis. menyiapkan sarapan roti isi / mencuci tangan / mengirim pesan">
+        <div class="hint">Pilih yang familiar dan punya satu keputusan (JIKA…) supaya simbol percabangan terpakai.</div>
+
+        <label class="f" style="margin-top:18px">Pseudocode (7 langkah — awali MULAI, akhiri SELESAI)</label>
+        <div class="pseudo">
+          <div class="pline"><span class="num">1.</span><span class="fix">MULAI</span></div>
+          <div class="pline"><span class="num">2.</span><input id="p2" placeholder="langkah pertama…"></div>
+          <div class="pline"><span class="num">3.</span><input id="p3" placeholder="langkah kedua…"></div>
+          <div class="pline"><span class="num">4.</span><span class="kw">JIKA (</span><input id="p4a" style="max-width:230px" placeholder="kondisi"><span class="kw">) MAKA</span><input id="p4b" placeholder="aksi jika benar…"></div>
+          <div class="pline"><span class="num">5.</span><input id="p5" placeholder="langkah berikutnya…"></div>
+          <div class="pline"><span class="num">6.</span><input id="p6" placeholder="langkah terakhir…"></div>
+          <div class="pline"><span class="num">7.</span><span class="fix">SELESAI</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="nav"><span class="note">Simpan otomatis saat kamu mengetik.</span><div class="spacer"></div>
+      <button class="btn btn-ghost" onclick="go(1)">◀ Kembali</button>
+      <button class="btn btn-primary" onclick="go(3)">Lanjut ▶</button></div>
+  </section>
+
+  <!-- ===== SCREEN 3: KEGIATAN 2 ===== -->
+  <section class="screen" id="s3">
+    <div class="topbar"><div class="logo">2</div>
+      <div><h1>Kegiatan 2 — Membuat Diagram Alir</h1>
+      <div class="sub">Buat flowchart dari algoritmamu, lalu tempel/tautkan di sini</div></div>
+      <div class="steps" id="steps3"></div></div>
+    <div class="body">
+      <div class="panel">
+        <div class="callout">Buat diagram alir dari algoritma pada Kegiatan 1 menggunakan simbol yang benar
+          (terminal, proses, keputusan, masukan/keluaran) di <b>Canva Flowchart</b> (canva.com/flowchart)
+          atau <b>diagrams.net</b>. Lalu unggah tangkapan layarnya atau tempel tautannya.</div>
+
+        <label class="f" style="margin-top:16px">Unggah tangkapan layar diagram alir</label>
+        <div class="drop" id="drop" onclick="document.getElementById('file').click()">
+          <div id="dropText">📷 Klik untuk mengunggah gambar flowchart (PNG/JPG)</div>
+          <img id="preview" style="display:none">
+        </div>
+        <input id="file" type="file" accept="image/*" style="display:none" onchange="loadImg(event)">
+
+        <label class="f" style="margin-top:16px">Atau tautan diagram alir</label>
+        <input class="t" id="tautan" type="text" placeholder="mis. https://app.diagrams.net/…">
+      </div>
+    </div>
+    <div class="nav"><span class="note">Boleh isi salah satu: unggah gambar atau tautan.</span><div class="spacer"></div>
+      <button class="btn btn-ghost" onclick="go(2)">◀ Kembali</button>
+      <button class="btn btn-primary" onclick="go(4)">Lanjut ▶</button></div>
+  </section>
+
+  <!-- ===== SCREEN 4: KEGIATAN 3 ===== -->
+  <section class="screen" id="s4">
+    <div class="topbar"><div class="logo">3</div>
+      <div><h1>Kegiatan 3 — Analisis Empat Tahapan</h1>
+      <div class="sub">Jelaskan penerapan tiap tahapan pada kegiatanmu</div></div>
+      <div class="steps" id="steps4"></div></div>
+    <div class="body">
+      <div class="panel">
+        <div class="stage-grid" style="margin-bottom:10px"><div class="stage-lab" style="background:var(--coral)">Dekomposisi</div>
+          <textarea class="t" id="an1" placeholder="Bagaimana kegiatan dipecah menjadi bagian-bagian kecil?"></textarea></div>
+        <div class="stage-grid" style="margin-bottom:10px"><div class="stage-lab" style="background:var(--amber);color:#3a2e00">Pengenalan Pola</div>
+          <textarea class="t" id="an2" placeholder="Pola/keteraturan/siklus apa yang kamu temukan?"></textarea></div>
+        <div class="stage-grid" style="margin-bottom:10px"><div class="stage-lab" style="background:var(--mint);color:#0c2c25">Abstraksi</div>
+          <textarea class="t" id="an3" placeholder="Informasi penting apa yang dipertahankan? Detail apa yang diabaikan?"></textarea></div>
+        <div class="stage-grid"><div class="stage-lab" style="background:#6E8BFF">Algoritma</div>
+          <textarea class="t" id="an4" placeholder="Bagaimana langkah disusun logis & terurut? Di mana percabangannya?"></textarea></div>
+      </div>
+    </div>
+    <div class="nav"><div class="spacer"></div>
+      <button class="btn btn-ghost" onclick="go(3)">◀ Kembali</button>
+      <button class="btn btn-primary" onclick="go(5)">Lanjut ▶</button></div>
+  </section>
+
+  <!-- ===== SCREEN 5: KEGIATAN 4 (AI) ===== -->
+  <section class="screen" id="s5">
+    <div class="topbar"><div class="logo">4</div>
+      <div><h1>Kegiatan 4 — Evaluasi dengan Kecerdasan Artifisial</h1>
+      <div class="sub">Minta AI memeriksa logikamu, lalu perbaiki — dengan jujur</div></div>
+      <div class="steps" id="steps5"></div></div>
+    <div class="body">
+      <div class="panel">
+        <label class="f">Prompt yang kamu gunakan (boleh diubah)</label>
+        <textarea class="t" id="prompt" style="min-height:80px">“Berikut algoritma [kegiatan] saya. Periksa apakah langkahnya logis, terurut, dan lengkap. Tunjukkan langkah yang hilang atau keputusan yang kurang jelas — jangan tuliskan ulang untuk saya, cukup jelaskan apa yang perlu diperbaiki.”</textarea>
+        <label class="f" style="margin-top:14px">Masukan dari AI &amp; perbaikan yang kamu lakukan</label>
+        <textarea class="t" id="airev" style="min-height:110px" placeholder="Tuliskan saran dari AI dan bagaimana kamu memperbaikinya…"></textarea>
+        <div class="callout" style="margin-top:14px;background:#E9FBF5;color:#0c3a2e">
+          <b>Kejujuran akademik:</b> AI hanya mengevaluasi, bukan membuatkan. Kamu harus tetap memahami dan mampu menjelaskan setiap langkahmu.</div>
+      </div>
+    </div>
+    <div class="nav"><div class="spacer"></div>
+      <button class="btn btn-ghost" onclick="go(4)">◀ Kembali</button>
+      <button class="btn btn-coral" onclick="review()">Tinjau &amp; Selesai ▶</button></div>
+  </section>
+
+  <!-- ===== SCREEN 6: REVIEW ===== -->
+  <section class="screen" id="s6">
+    <div class="topbar"><div class="logo">✓</div>
+      <div><h1>Tinjau Jawaban</h1><div class="sub">Periksa kembali sebelum mengunduh</div></div></div>
+    <div class="body"><div class="panel" id="reviewBox"></div></div>
+    <div class="nav"><span class="note">Sudah yakin? Unduh hasilnya.</span><div class="spacer"></div>
+      <button class="btn btn-ghost" onclick="go(5)">◀ Perbaiki</button>
+      <button class="btn btn-primary" onclick="go(7)">Selesai &amp; Unduh ▶</button></div>
+  </section>
+
+  <!-- ===== SCREEN 7: FINISH / DOWNLOAD ===== -->
+  <section class="screen" id="s7">
+    <div class="finish">
+      <div class="check">✓</div>
+      <h2>Kerja bagus, <span id="finTeam">kelompok</span>!</h2>
+      <p>LKPD 1 kamu sudah lengkap. Unduh hasilnya untuk dikumpulkan ke pendidik melalui LMS,
+         atau simpan sebagai PDF.</p>
+      <div class="dl-row">
+        <button class="btn btn-mint" onclick="downloadDoc()">⬇ Unduh LKPD (Word)</button>
+        <button class="btn btn-ghost" onclick="window.print()">🖨 Cetak / Simpan PDF</button>
+        <button class="btn btn-ghost" onclick="go(6)">◀ Tinjau lagi</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- Hidden print/export container -->
+<div id="printArea" style="display:none"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let current = 0;
+const TOTAL_WORK = [2,3,4,5]; // work pages for stepper
+
+// ---- members ----
+function addMember(val){
+  const wrap = $('members');
+  const row = document.createElement('div');
+  row.className = 'member-row';
+  row.innerHTML = '<input class="t" type="text" placeholder="Nama lengkap anggota" value="'+(val||'').replace(/"/g,'&quot;')+'">'
+    + '<button class="icon-btn" title="Hapus" onclick="this.parentNode.remove()">×</button>';
+  wrap.appendChild(row);
+}
+function getMembers(){
+  return [...document.querySelectorAll('#members input')].map(i=>i.value.trim()).filter(Boolean);
+}
+// seed 3 member fields + today's date
+addMember(''); addMember(''); addMember('');
+$('tgl').value = new Date().toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
+
+// ---- navigation ----
+function go(i){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const el = $('s'+i); el.classList.add('active');
+  el.querySelector('.body') && (el.querySelector('.body').scrollTop = 0);
+  current = i;
+  renderSteps();
+}
+function renderSteps(){
+  ['steps2','steps3','steps4','steps5'].forEach(sid=>{
+    const box = $(sid); if(!box) return; box.innerHTML='';
+    TOTAL_WORK.forEach(w=>{
+      const d = document.createElement('div');
+      d.className = 'dot' + (w<current?' done':'') + (w===current?' now':'');
+      box.appendChild(d);
+    });
+  });
+}
+function startApp(){
+  const members = getMembers();
+  const kelas = $('kelas').value.trim();
+  const err = $('loginErr');
+  if(members.length===0){ err.textContent='Isi minimal satu nama anggota.'; err.style.display='block'; return; }
+  if(!kelas){ err.textContent='Isi kelas terlebih dahulu.'; err.style.display='block'; return; }
+  err.style.display='none';
+  go(1);
+}
+
+// ---- image upload ----
+let imgData = '';
+function loadImg(e){
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ev => { imgData = ev.target.result;
+    const p=$('preview'); p.src=imgData; p.style.display='inline-block';
+    $('dropText').textContent='✓ Gambar terpasang — klik untuk ganti'; };
+  r.readAsDataURL(f);
+}
+
+// ---- collect data ----
+function collect(){
+  const line = (l)=> (l||'').trim();
+  return {
+    grpName: $('grpName').value.trim() || '(tanpa nama kelompok)',
+    members: getMembers(),
+    kelas: $('kelas').value.trim(),
+    tgl: $('tgl').value.trim(),
+    kegiatan: $('kegiatan').value.trim(),
+    pseudo: [
+      'MULAI',
+      line($('p2').value),
+      line($('p3').value),
+      'JIKA ('+line($('p4a').value)+') MAKA '+line($('p4b').value),
+      line($('p5').value),
+      line($('p6').value),
+      'SELESAI'
+    ],
+    tautan: $('tautan').value.trim(),
+    img: imgData,
+    an:[ $('an1').value.trim(),$('an2').value.trim(),$('an3').value.trim(),$('an4').value.trim() ],
+    prompt: $('prompt').value.trim(),
+    airev: $('airev').value.trim()
+  };
+}
+
+// ---- review ----
+function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function review(){
+  const d = collect();
+  $('finTeam').textContent = d.grpName;
+  const stages=['Dekomposisi','Pengenalan Pola','Abstraksi','Algoritma'];
+  let html = '';
+  html += card('Identitas', esc(d.grpName)+' · Kelas '+esc(d.kelas)+' · '+esc(d.tgl)+'\nAnggota: '+esc(d.members.join(', ')));
+  html += card('Kegiatan yang dipilih', esc(d.kegiatan||'—'));
+  html += card('Pseudocode', d.pseudo.map((l,i)=>(i+1)+'. '+esc(l)).join('\n'));
+  html += card('Diagram alir', (d.img?'✓ gambar terlampir':'')+(d.tautan?('\nTautan: '+esc(d.tautan)):'')+(!d.img&&!d.tautan?'—':''));
+  html += card('Analisis empat tahapan', stages.map((s,i)=>s+': '+esc(d.an[i]||'—')).join('\n\n'));
+  html += card('Masukan AI & perbaikan', esc(d.airev||'—'));
+  $('reviewBox').innerHTML = html;
+  go(6);
+}
+function card(t,v){return '<div class="review-card"><h5>'+t+'</h5><div class="val">'+v+'</div></div>';}
+
+// ---- download as Word (.doc) ----
+function downloadDoc(){
+  const d = collect();
+  const stages=['Dekomposisi','Pengenalan Pola','Abstraksi','Algoritma'];
+  const rows = stages.map((s,i)=>
+    '<tr><td style="border:1px solid #ccc;padding:8px;background:#eef1fa;font-weight:bold;width:170px">'+s+'</td>'
+    +'<td style="border:1px solid #ccc;padding:8px">'+esc(d.an[i]||'').replace(/\n/g,'<br>')+'</td></tr>').join('');
+  const pseudoHtml = d.pseudo.map((l,i)=>'<div style="font-family:Consolas,monospace">'+(i+1)+'. '+esc(l)+'</div>').join('');
+  const imgHtml = d.img ? '<div><img src="'+d.img+'" style="max-width:420px"></div>' : '';
+  const tautanHtml = d.tautan ? '<div>Tautan: '+esc(d.tautan)+'</div>' : '';
+
+  const html =
+  "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>"
+  +"<head><meta charset='utf-8'><title>LKPD 1</title></head><body style='font-family:Calibri,Arial,sans-serif;color:#1B2145'>"
+  +"<div style='background:#1B2145;color:#fff;padding:16px 20px;border-radius:6px'>"
+  +"<div style='color:#FFC24B;font-size:12px;font-weight:bold;letter-spacing:2px'>LKPD 1 — HASIL PENGERJAAN</div>"
+  +"<div style='font-size:22px;font-weight:bold'>Menyusun Algoritma dan Diagram Alir</div>"
+  +"<div style='color:#C3C9EA;font-size:13px'>Koding dan Kecerdasan Artifisial · BAB 1 · Kelas X · Pertemuan ke-2</div></div>"
+  +"<p><b>Nama Kelompok:</b> "+esc(d.grpName)+"<br><b>Anggota:</b> "+esc(d.members.join(', '))
+  +"<br><b>Kelas:</b> "+esc(d.kelas)+" &nbsp; <b>Tanggal:</b> "+esc(d.tgl)+"</p>"
+  +"<h3 style='color:#3742A8'>Kegiatan 1 — Pseudocode</h3>"
+  +"<p><b>Kegiatan yang dipilih:</b> "+esc(d.kegiatan||'—')+"</p>"
+  +"<div style='background:#f4f6fc;border:1px solid #ddd;padding:12px'>"+pseudoHtml+"</div>"
+  +"<h3 style='color:#3742A8'>Kegiatan 2 — Diagram Alir</h3>"+imgHtml+tautanHtml+((!d.img&&!d.tautan)?'<p>—</p>':'')
+  +"<h3 style='color:#3742A8'>Kegiatan 3 — Analisis Empat Tahapan</h3>"
+  +"<table style='border-collapse:collapse;width:100%'>"+rows+"</table>"
+  +"<h3 style='color:#3742A8'>Kegiatan 4 — Evaluasi AI &amp; Perbaikan</h3>"
+  +"<p><b>Prompt:</b> "+esc(d.prompt).replace(/\n/g,'<br>')+"</p>"
+  +"<p><b>Masukan &amp; perbaikan:</b><br>"+esc(d.airev||'—').replace(/\n/g,'<br>')+"</p>"
+  +"<p style='font-size:11px;color:#5B6486;margin-top:20px'>Dibuat melalui Aplikasi LKPD 1 Interaktif — SMA Plus PGRI Cibinong.</p>"
+  +"</body></html>";
+
+  const blob = new Blob(['\ufeff', html], {type:'application/msword'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const safe = (d.grpName||'kelompok').replace(/[^\w\- ]/g,'').trim().replace(/\s+/g,'_') || 'kelompok';
+  a.href = url; a.download = 'LKPD1_'+safe+'.doc';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url), 1500);
+}
+renderSteps();
+</script>
+</body>
+</html>
